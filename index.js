@@ -2,10 +2,20 @@ import pino from 'pino';
 
 import Service from '@thzero/library_server/service/index.js';
 
+import { redactor } from './redact.js';
+
 const CLIENT_PREFIX = 'CLIENT: ';
 
 class LoggerService extends Service {
+	constructor() {
+		super();
+
+		this._redact = redactor(null);
+	}
+
 	async initLogger(logLevel, prettify, config) {
+		this._redact = redactor(config ? config.redact : null);
+
 		if (prettify) {
 			// this._log = pino({
 			// 	level: logLevel,
@@ -33,14 +43,14 @@ class LoggerService extends Service {
 		if (!this._enabled('debug'))
 			return;
 
-		this._log.debug({ property: message, value: data }, this._format(clazz, method, null, correlationId, isClient));
+		this._log.debug({ property: message, value: this._redact(data) }, this._format(clazz, method, null, correlationId, isClient));
 	}
 
 	debug2(message, data, correlationId, isClient) {
 		if (!this._enabled('debug'))
 			return;
 
-		this._log.debug({ property: message, value: data }, this._format(null, null, null, correlationId, isClient));
+		this._log.debug({ property: message, value: this._redact(data) }, this._format(null, null, null, correlationId, isClient));
 	}
 
 	error(clazz, method, message, data, correlationId, isClient) {
@@ -48,7 +58,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.error(data ? { error: data } : {}, this._format(clazz, method, message, correlationId, isClient));
+		this._log.error(data ? { error: this._redact(data) } : {}, this._format(clazz, method, message, correlationId, isClient));
 	}
 
 	error2(message, data, correlationId, isClient) {
@@ -56,7 +66,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.error(data ? { error: data } : {}, this._format(null, null, message, correlationId, isClient));
+		this._log.error(data ? { error: this._redact(data) } : {}, this._format(null, null, message, correlationId, isClient));
 	}
 
 	exception(clazz, method, ex, correlationId, isClient) {
@@ -64,7 +74,7 @@ class LoggerService extends Service {
 			return;
 
 		ex = (ex === undefined ? null : ex);
-		this._log.error(ex, this._format(clazz, method, null, correlationId, isClient));
+		this._log.error(this._redact(ex), this._format(clazz, method, null, correlationId, isClient));
 	}
 
 	exception2(ex, correlationId, isClient) {
@@ -72,21 +82,21 @@ class LoggerService extends Service {
 			return;
 
 		ex = (ex === undefined ? null : ex);
-		this._log.error(ex, this._format(null, null, null, correlationId, isClient));
+		this._log.error(this._redact(ex), this._format(null, null, null, correlationId, isClient));
 	}
 
 	fatal(clazz, method, message, data, correlationId, isClient) {
 		if (!this._enabled('fatal'))
 			return;
 
-		this._log.fatal(data ? { error: data } : {}, this._format(clazz, method, message, correlationId, isClient));
+		this._log.fatal(data ? { error: this._redact(data) } : {}, this._format(clazz, method, message, correlationId, isClient));
 	}
 
 	fatal2(message, data, correlationId, isClient) {
 		if (!this._enabled('fatal'))
 			return;
 
-		this._log.fatal(data ? { error: data } : {}, this._format(null, null, message, correlationId, isClient));
+		this._log.fatal(data ? { error: this._redact(data) } : {}, this._format(null, null, message, correlationId, isClient));
 	}
 
 	async flush() {
@@ -107,7 +117,7 @@ class LoggerService extends Service {
 		if (!this._enabled('info'))
 			return;
 
-		this._log.info(data ? { data: data } : {}, this._format(clazz, method, message, correlationId, isClient));
+		this._log.info(data ? { data: this._redact(data) } : {}, this._format(clazz, method, message, correlationId, isClient));
 	}
 
 	info2(message, data, correlationId, isClient) {
@@ -115,11 +125,11 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.info(data ? { data: data } : {}, this._format(null, null, message, correlationId, isClient));
+		this._log.info(data ? { data: this._redact(data) } : {}, this._format(null, null, message, correlationId, isClient));
 	}
 
 	raw(message, data, correlationId, isClient) {
-		this._log.info(data, message);
+		this._log.info(this._redact(data), message);
 	}
 
 	trace(clazz, method, message, data, correlationId, isClient) {
@@ -127,7 +137,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.trace({ property: message, value: data }, this._format(clazz, method, message, correlationId, isClient));
+		this._log.trace({ property: message, value: this._redact(data) }, this._format(clazz, method, message, correlationId, isClient));
 	}
 
 	trace2(message, data, correlationId, isClient) {
@@ -135,7 +145,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.trace({ property: message, value: data }, this._format(null, null, message, correlationId, isClient));
+		this._log.trace({ property: message, value: this._redact(data) }, this._format(null, null, message, correlationId, isClient));
 	}
 
 	warn(clazz, method, message, data, correlationId, isClient) {
@@ -143,7 +153,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.warn(data ? { data: data } : {}, this._format(clazz, method, message, correlationId, isClient));
+		this._log.warn(data ? { data: this._redact(data) } : {}, this._format(clazz, method, message, correlationId, isClient));
 	}
 
 	warn2(message, data, correlationId, isClient) {
@@ -151,7 +161,7 @@ class LoggerService extends Service {
 			return;
 
 		data = (data === undefined ? null : data);
-		this._log.warn(data ? { data: data } : {}, this._format(null, null, message, correlationId, isClient));
+		this._log.warn(data ? { data: this._redact(data) } : {}, this._format(null, null, message, correlationId, isClient));
 	}
 
 	// pino drops a call below its level itself, but only after the payload object

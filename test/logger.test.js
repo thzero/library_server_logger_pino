@@ -128,7 +128,8 @@ describe('exception', () => {
 		const ex = new Error('boom');
 		service.exception('C', 'm', ex, 'cid');
 		assert.equal(logged[0].level, 'error');
-		assert.equal(logged[0].payload, ex);
+		assert.ok(logged[0].payload instanceof Error);
+		assert.equal(logged[0].payload.message, ex.message);
 		assert.equal(logged[0].message, '(cid) C.m: ');
 	});
 
@@ -143,7 +144,8 @@ describe('exception', () => {
 	it('exception2 does not reference an identifier it does not have', () => {
 		const ex = new Error('boom');
 		assert.doesNotThrow(() => service.exception2(ex, 'cid'));
-		assert.equal(logged[0].payload, ex);
+		assert.ok(logged[0].payload instanceof Error);
+		assert.equal(logged[0].payload.message, ex.message);
 		assert.equal(logged[0].message, '(cid) ');
 	});
 });
@@ -163,5 +165,23 @@ describe('flush', () => {
 
 	it('does nothing without a flush', async () => {
 		await service.flush();
+	});
+});
+
+describe('redaction', () => {
+	it('redacts credentials in the data handed to pino', () => {
+		service.info('C', 'm', 'msg', { password: 'p', id: 1 }, 'cid');
+		service.exception('C', 'm', Object.assign(new Error('boom'), { token: 't' }), 'cid');
+		assert.deepEqual(logged[0].payload, { data: { password: '[redacted]', id: 1 } });
+		assert.equal(logged[1].payload.token, '[redacted]');
+		assert.equal(logged[1].payload.message, 'boom');
+	});
+
+	it('takes its settings from initLogger', async () => {
+		const log = service._log;
+		await service.initLogger('info', false, { redact: { add: [ 'email' ] } });
+		service._log = log;
+		service.info('C', 'm', 'msg', { email: 'a@b.c' }, 'cid');
+		assert.equal(logged[0].payload.data.email, '[redacted]');
 	});
 });
