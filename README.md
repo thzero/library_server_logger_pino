@@ -69,6 +69,28 @@ An `isClient` of `true` prefixes the message with `CLIENT: `, marking lines that
 * **`level`** — any pino level. Overridden by the `LOG_LEVEL` environment variable.
 * **`prettify`** — when `true`, output is routed through a `pino-pretty` transport. Overridden by `LOG_PRETTIFY`. **`pino-pretty` is not a dependency of this package** — add it to the application when you turn this on, or boot will fail resolving the transport.
 
+### Redaction
+
+Every data object, error and exception handed to the logger is copied with sensitive fields replaced by `[redacted]` before it reaches pino. Fields match by name, ignoring case, at any depth (inside arrays too). Cycles print as `[circular]`, and anything deeper than 10 levels as `[truncated]`. Message strings are not changed.
+
+The default fields: `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `apiKey`, `api_key`, `token`, `accessToken`, `access_token`, `refreshToken`, `refresh_token`, `idToken`, `id_token`, `password`, `passwd`, `secret`, `clientSecret`, `client_secret`, `privateKey`, `private_key`.
+
+```json
+{
+    "app": {
+        "logging": {
+            "redact": {
+                "add": [ "email" ],
+                "enabled": true
+            }
+        }
+    }
+}
+```
+
+* **`redact.add`**: extra field names to redact, such as `email`. Personal data is not redacted by default.
+* **`redact.enabled`**: `false` turns redaction off, for local debugging only.
+
 ## Wiring it up
 
 Register it from `_initServicesLoggers` in your `BootMain` derived class:
